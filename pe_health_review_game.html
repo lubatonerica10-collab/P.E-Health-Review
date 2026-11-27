@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PE & Health – 30 Question Review Game</title>
+<style>
+  :root { --bg:#101827; --panel:#1d2a40; --panel2:#263650; --text:#f7f9fc; --muted:#b9c5d6; --accent:#55d6be; --gold:#ffd166; --red:#ff6b6b; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:radial-gradient(circle at top,#263b5b 0,#101827 58%); color:var(--text); font-family:Arial,Helvetica,sans-serif; display:flex; align-items:center; justify-content:center; padding:20px; }
+  .app { width:min(1100px,100%); }
+  header { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:18px; flex-wrap:wrap; }
+  .brand { font-size:clamp(18px,2.5vw,28px); font-weight:800; letter-spacing:.4px; }
+  .progress { color:var(--muted); font-size:clamp(14px,1.7vw,18px); font-weight:700; }
+  .card { background:rgba(29,42,64,.96); border:1px solid rgba(255,255,255,.12); border-radius:24px; padding:clamp(20px,4vw,42px); box-shadow:0 18px 55px rgba(0,0,0,.3); }
+  .topline { display:flex; justify-content:space-between; align-items:center; gap:18px; margin-bottom:22px; }
+  .category { color:var(--accent); text-transform:uppercase; letter-spacing:1.5px; font-weight:800; font-size:clamp(12px,1.5vw,16px); }
+  .timer-wrap { display:flex; align-items:center; gap:12px; }
+  .timer { width:66px; height:66px; border-radius:50%; border:5px solid var(--accent); display:grid; place-items:center; font-size:26px; font-weight:900; font-variant-numeric:tabular-nums; }
+  .timer.urgent { border-color:var(--red); color:#ffb2b2; }
+  .timer-label { color:var(--muted); font-size:13px; font-weight:700; }
+  .question { font-size:clamp(24px,3.2vw,38px); line-height:1.28; font-weight:800; margin:10px 0 28px; }
+  .options { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .option { min-height:78px; display:flex; align-items:center; gap:14px; text-align:left; background:var(--panel2); color:var(--text); border:2px solid transparent; border-radius:16px; padding:16px 18px; font-size:clamp(17px,2vw,23px); line-height:1.3; }
+  .letter { flex:0 0 38px; height:38px; display:grid; place-items:center; border-radius:10px; background:rgba(255,255,255,.12); color:var(--gold); font-weight:900; }
+  .option.correct { border-color:var(--accent); background:rgba(85,214,190,.16); }
+  .option.wrong { border-color:var(--red); background:rgba(255,107,107,.12); }
+  .option:disabled { opacity:1; }
+  .feedback { min-height:36px; margin-top:20px; font-size:clamp(17px,2vw,22px); font-weight:800; color:var(--gold); }
+  .controls { display:flex; justify-content:space-between; gap:12px; margin-top:20px; flex-wrap:wrap; }
+  button.control { border:0; border-radius:13px; padding:15px 22px; font-size:clamp(16px,1.8vw,20px); font-weight:800; cursor:pointer; }
+  .show { background:var(--gold); color:#1b2433; }
+  .next { background:var(--accent); color:#10232a; min-width:170px; }
+  .restart { background:#e7edf5; color:#172235; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .footer { color:var(--muted); text-align:center; margin-top:16px; font-size:14px; }
+  .end { text-align:center; padding:30px 10px; }
+  .end h2 { font-size:clamp(32px,5vw,54px); margin:0 0 12px; }
+  .end p { color:var(--muted); font-size:clamp(18px,2vw,22px); }
+  @media(max-width:700px) { .options{grid-template-columns:1fr;} .topline{align-items:flex-start;} .timer{width:56px;height:56px;font-size:22px;} .card{padding:20px;} }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">🏆 PE & HEALTH REVIEW GAME</div>
+    <div class="progress" id="progress">QUESTION 1 / 30</div>
+  </header>
+  <main class="card" id="game">
+    <div class="topline">
+      <div class="category">Multiple Choice Challenge</div>
+      <div class="timer-wrap">
+        <div><div class="timer-label">TIME LEFT</div><div class="timer" id="timer">15</div></div>
+      </div>
+    </div>
+    <div class="question" id="question"></div>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback" aria-live="polite">Choose an answer or reveal the correct answer.</div>
+    <div class="controls">
+      <button class="control show" id="showBtn">Show Correct Answer</button>
+      <button class="control next" id="nextBtn">Next Question ➜</button>
+    </div>
+  </main>
+  <div class="footer">Each question has 15 seconds. The timer resets when you move to the next question.</div>
+</div>
+<script>
+const questions = [
+["What BEST describes community health?",["Providing medical treatment to people with existing illnesses.","Promoting the overall well-being of people in a community.","Managing hospitals and supervising healthcare professionals.","Treating individual patients through specialized medical services."],"B"],
+["Why is the family considered the basic unit of society?",["It provides all medical services needed by communities.","It replaces government programs in preventing diseases.","It influences the health and behavior of its members.","It manages public health policies and medical institutions."],"C"],
+["Which situation BEST demonstrates the difference between community health and healthcare?",["A doctor treats a patient while a barangay conducts disease-prevention activities.","A hospital organizes medical records while patients receive prescribed medicines.","A nurse checks the temperature of patients inside a medical facility.","A physician performs surgery to treat an individual's medical condition."],"A"],
+["Which Sustainable Development Goal directly focuses on promoting good health and well-being?",["SDG 2 – Zero Hunger","SDG 4 – Quality Education","SDG 6 – Clean Water and Sanitation","SDG 3 – Good Health and Well-being"],"D"],
+["An elderly person receives proper food and medicine but rarely interacts with other people. What aspect of elderly care is lacking?",["Medical treatment and assistance.","Social support and interaction.","Nutritional management and planning.","Physical monitoring and assessment."],"B"],
+["Which activity BEST represents healthy aging?",["Avoiding exercise to prevent physical exhaustion.","Depending entirely on others for daily activities.","Maintaining proper nutrition and regular physical activity.","Taking medicine only when experiencing serious illnesses."],"C"],
+["A barangay organizes feeding activities to address malnutrition among children. What program does this represent?",["Child and Family Nutrition","Elderly Care and Assistance","Animal Health Protection","Disease Prevention Management"],"A"],
+["Which approach recognizes the connection between humans, animals, and the environment?",["Community Healthcare Approach","Individual Wellness Approach","Family Nutrition Approach","One Health Approach"],"D"],
+["Why is cooperation important in the One Health approach?",["It allows hospitals to control all environmental activities.","It recognizes that human, animal, and environmental health are connected.","It separates animal diseases from human health concerns.","It focuses only on preventing diseases among livestock."],"B"],
+["Which organization is responsible for promoting international public health?",["FAO","WOAH","WHO","UNESCO"],"C"],
+["Which organization focuses on food security and agricultural development?",["FAO","WHO","WOAH","UNICEF"],"A"],
+["Which organization focuses on animal health and veterinary matters internationally?",["WHO","FAO","UNESCO","WOAH"],"D"],
+["A person becomes infected after handling an animal carrying a disease. What type of disease transmission is demonstrated?",["Lifestyle-related disease","Zoonotic disease","Nutritional deficiency","Hereditary disorder"],"B"],
+["Which statement BEST describes an ecosystem?",["A place where animals live without interacting with plants.","A geographic area occupied exclusively by living organisms.","An area where organisms interact with weather and landscape.","An environment where humans control all natural activities."],"C"],
+["What is one major goal of the One Health strategy?",["Preventing zoonotic disease epidemics affecting humans and animals.","Increasing agricultural production without considering public health.","Eliminating all animal populations that carry infectious diseases.","Focusing exclusively on medical treatment inside hospitals."],"A"],
+["What does AMR stand for?",["Animal Medical Recovery","Advanced Medical Research","Active Muscle Response","Antimicrobial Resistance"],"D"],
+["Which activity BEST qualifies as physical activity?",["Sleeping for several hours to restore body energy.","Sitting quietly while watching television programs.","Walking briskly and using energy beyond resting levels.","Reading books while remaining seated for long periods."],"C"],
+["What is the primary purpose of health promotion?",["Providing specialized medical treatment to sick individuals.","Empowering people to improve their physical well-being.","Replacing professional healthcare services with exercise.","Controlling the medical decisions of every community member."],"B"],
+["According to the provided material, how long should children and teenagers aged 6–17 engage in physical activity daily?",["30 minutes","45 minutes","60 minutes","90 minutes"],"C"],
+["A 16-year-old student exercises for only 30 minutes daily. How many additional minutes are needed to meet the recommended duration?",["15 minutes","20 minutes","45 minutes","30 minutes"],"D"],
+["What is one benefit of physical activity for pregnant and postpartum women?",["It completely eliminates pregnancy-related health risks.","It decreases the risk of postpartum depression.","It removes the need for professional medical checkups.","It prevents all physical changes after childbirth."],"B"],
+["What type of physical activity is encouraged for children aged 3–5?",["Vigorous play throughout the day.","Strict exercise routines with heavy equipment.","Competitive sports requiring advanced physical skills.","Limited movement to avoid physical exhaustion."],"A"],
+["What makes cultural dances important to Mindanao communities?",["They focus mainly on developing professional dance techniques.","They replace modern forms of entertainment and recreation.","They are performed exclusively during national competitions.","They preserve traditions and reflect community identity."],"D"],
+["Which dance represents the evolution of an eagle and is associated with the Bagobo community?",["Aabaka","T'nalak","Lawin-Lawin","Talaandig"],"C"],
+["Which tribe is recognized as the dream weavers and is associated with the T'nalak textile?",["Bagobo","Tboli","Ata Manobo","Talaandig"],"B"],
+["Which cultural activity is associated with the Ata Manobo and the harvesting of abaca fiber?",["Lawin-Lawin","T'nalak","Talaandig","Aabaka"],"D"],
+["Which group is known as the People of the Slopes and believes in the supreme god Magbabaya?",["Talaandig","Bagobo","Tboli","Ata Manobo"],"A"],
+["What is the main difference between T'nalak and Aabaka?",["Both represent the evolution of an eagle through traditional movements.","Both are traditional dances performed during agricultural celebrations.","T'nalak is a handwoven textile, while Aabaka involves harvesting abaca fiber.","T'nalak represents the People of the Slopes, while Aabaka represents dream weavers."],"C"],
+["Which combination of fitness components can be developed through cultural dancing?",["Speed, agility, and reaction time.","Cardiorespiratory endurance, strength, and flexibility.","Balance, coordination, and reaction speed.","Power, accuracy, and muscular coordination."],"B"],
+["Why can cultural dancing be considered a form of health promotion?",["It eliminates the need for other physical activities.","It focuses exclusively on preserving traditional clothing.","It prevents all forms of infectious and environmental diseases.","It promotes physical fitness while preserving cultural traditions."],"D"]
+];
+const letters = ["A","B","C","D"];
+let index = 0, remaining = 15, interval = null, revealed = false, selected = null;
+const qEl=document.getElementById("question"), optsEl=document.getElementById("options"),
+timerEl=document.getElementById("timer"), feedbackEl=document.getElementById("feedback"),
+progressEl=document.getElementById("progress"), showBtn=document.getElementById("showBtn"),
+nextBtn=document.getElementById("nextBtn"), gameEl=document.getElementById("game");
+
+function stopTimer(){ if(interval){clearInterval(interval); interval=null;} }
+function startTimer(){
+  stopTimer(); remaining=15; updateTimer();
+  interval=setInterval(()=>{
+    remaining--; updateTimer();
+    if(remaining<=0){stopTimer(); feedbackEl.textContent="⏰ Time's up! Reveal the correct answer to check."; showBtn.focus();}
+  },1000);
+}
+function updateTimer(){
+  timerEl.textContent=remaining;
+  timerEl.classList.toggle("urgent",remaining<=5);
+}
+function render(){
+  revealed=false; selected=null;
+  const [question, options]=questions[index];
+  progressEl.textContent=`QUESTION ${index+1} / ${questions.length}`;
+  qEl.textContent=question;
+  optsEl.innerHTML="";
+  options.forEach((option,i)=>{
+    const btn=document.createElement("button");
+    btn.className="option";
+    btn.innerHTML=`<span class="letter">${letters[i]}</span><span></span>`;
+    btn.querySelector("span:last-child").textContent=option;
+    btn.addEventListener("click",()=>selectOption(i,btn));
+    optsEl.appendChild(btn);
+  });
+  feedbackEl.textContent="Choose an answer or reveal the correct answer.";
+  showBtn.disabled=false;
+  nextBtn.textContent=index===questions.length-1?"Finish Game ✓":"Next Question ➜";
+  startTimer();
+}
+function selectOption(i,btn){
+  if(revealed) return;
+  selected=i;
+  [...optsEl.children].forEach(b=>b.classList.remove("wrong","correct"));
+  btn.classList.add("wrong");
+  feedbackEl.textContent=`You selected ${letters[i]}. Press “Show Correct Answer” to check.`;
+}
+function reveal(){
+  if(revealed) return;
+  revealed=true; stopTimer();
+  const correct=questions[index][2], correctIndex=letters.indexOf(correct);
+  [...optsEl.children].forEach((btn,i)=>{
+    btn.disabled=true;
+    if(i===correctIndex) btn.classList.add("correct");
+    else if(i===selected) btn.classList.add("wrong");
+  });
+  feedbackEl.textContent=`Correct answer: ${correct} — ${questions[index][1][correctIndex]}`;
+  showBtn.disabled=true;
+}
+function next(){
+  if(index<questions.length-1){index++;render();}
+  else{
+    stopTimer();
+    gameEl.innerHTML=`<div class="end"><h2>🎉 Review Completed!</h2><p>You have reached the end of all 30 questions.</p><button class="control restart" onclick="location.reload()">Play Again ↻</button></div>`;
+    progressEl.textContent="COMPLETED · 30 / 30";
+    document.querySelector(".footer").textContent="Great job! Press Play Again to restart the review game.";
+  }
+}
+showBtn.addEventListener("click",reveal);
+nextBtn.addEventListener("click",next);
+render();
+</script>
+</body>
+</html>
